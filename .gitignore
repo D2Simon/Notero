@@ -1,0 +1,5 @@
+dist/
+*.xpi
+notero-reading-log.json
+*.data.json
+.DS_Store

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2,
+  "name": "Notero · 论文阅读记录",
+  "version": "1.1.0",
+  "description": "在 Zotero 论文右侧查看和编辑阅读笔记，并打开本机网页总览。",
+  "applications": {
+    "zotero": {
+      "id": "paper-reading-log@local.invalid",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.0.*",
+      "update_url": "https://raw.githubusercontent.com/D2Simon/Notero/main/updates.json"
+    }
+  }
+}

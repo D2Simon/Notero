@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>论文阅读记录</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f4f5ef;
+      color: #202b25;
+      --accent: #245541;
+      --line: #d8ded5;
+      --muted: #55665d;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+
+    main {
+      width: min(100% - 40px, 920px);
+      margin: clamp(32px, 8vw, 88px) auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 5vw, 2.65rem);
+      letter-spacing: -.045em;
+      line-height: 1.2;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    button {
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+
+    .primary:hover { background: #193e2f; }
+
+    #status {
+      margin: 0;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+
+    .overview {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin: 14px 0 18px;
+    }
+
+    #counts {
+      margin: 0;
+      font-size: .95rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #papers {
+      display: grid;
+      gap: 16px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .paper {
+      display: grid;
+      gap: 18px;
+      padding: clamp(16px, 4vw, 28px);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 2px 6px #24382a08;
+    }
+
+    .title-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .paper h2 {
+      margin: 4px 0;
+      font-size: 1.25rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .paper-metadata {
+      margin: 2px 0 5px;
+      color: var(--muted);
+      font-size: .82rem;
+      overflow-wrap: anywhere;
+    }
+
+    .paper-timestamps {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 16px;
+      row-gap: 5px;
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .overview-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .overview-controls[hidden] { display: none; }
+    .zotero-link { color: var(--accent); font-size: .85rem; }
+    #form-status { margin: 0; color: #8b312a; }
+    #form-status:empty { display: none; }
+
+    .paper-details {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+    }
+
+    .paper-details dt {
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: .88rem;
+      font-weight: 650;
+    }
+
+    .paper-details dd {
+      margin: 0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #empty {
+      margin: 0;
+      padding: 36px 20px;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    dialog {
+      width: min(100% - 32px, 600px);
+      max-height: calc(100dvh - 32px);
+      padding: clamp(16px, 4vw, 28px);
+      color: inherit;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 16px 56px #192c2540;
+    }
+
+    dialog::backdrop { background: #14241d75; }
+    dialog h2 { margin: 0 0 20px; }
+    form { display: grid; gap: 16px; }
+
+    .benchmark-field { display: grid; gap: 7px; }
+
+    .benchmark-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #eef3ea;
+      color: var(--accent);
+      font-size: .88rem;
+    }
+
+    .tag span { overflow-wrap: anywhere; }
+    .tag button { padding: 0 3px; background: transparent; color: inherit; }
+
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .secondary {
+      border-color: var(--line);
+      background: #fff;
+      color: var(--accent);
+    }
+
+    .secondary:hover { background: #f0f4ed; }
+
+    label {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+      font-size: .92rem;
+      font-weight: 650;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: #fafbf8;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: inherit;
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.55;
+    }
+
+    textarea { resize: vertical; }
+    input::placeholder { color: var(--muted); }
+
+    .remove {
+      margin-right: auto;
+      background: transparent;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .remove:hover { color: #8b312a; background: #fbefed; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>论文阅读记录</h1>
+      <button class="primary" id="add-paper" type="button">＋ 添加论文</button>
+    </header>
+    <div class="overview">
+      <p id="counts" aria-live="polite"></p>
+      <p id="status" role="status">记录保存在此浏览器</p>
+    </div>
+    <div class="overview-controls" id="overview-controls" hidden>
+      <button class="secondary" id="export-local" type="button" hidden>导出浏览器记录</button>
+      <button class="secondary" id="import-local" type="button" hidden>导入旧记录</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="empty">还没有论文记录。点击「添加论文」开始。</p>
+    <ul id="papers" role="list" aria-label="论文列表"></ul>
+  </main>
+
+  <template id="paper-template">
+    <li class="paper">
+      <div class="title-row">
+        <div>
+          <h2></h2>
+          <p class="paper-metadata" hidden></p>
+          <a class="zotero-link" hidden>在 Zotero 中打开</a>
+          <p class="paper-timestamps"></p>
+        </div>
+        <button class="secondary edit" type="button">编辑</button>
+      </div>
+      <dl class="paper-details">
+        <div>
+          <dt>研究问题</dt>
+          <dd data-field="question"></dd>
+        </div>
+        <div>
+          <dt>方法</dt>
+          <dd data-field="method"></dd>
+        </div>
+        <div>
+          <dt>Benchmark</dt>
+          <dd class="paper-benchmarks"></dd>
+        </div>
+      </dl>
+    </li>
+  </template>
+
+  <dialog id="paper-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <form id="paper-form">
+      <label>
+        论文标题
+        <input name="title" type="text" placeholder="输入论文标题" autofocus>
+      </label>
+      <label>
+        研究问题
+        <textarea name="question" rows="2"></textarea>
+      </label>
+      <label>
+        方法
+        <textarea name="method" rows="3"></textarea>
+      </label>
+      <div class="benchmark-field">
+        <label for="benchmark-input">Benchmark</label>
+        <div class="benchmark-entry">
+          <input id="benchmark-input" list="benchmark-options" placeholder="选择已有名称或输入新名称" autocomplete="off">
+          <button class="secondary" id="add-benchmark" type="button">添加</button>
+        </div>
+        <datalist id="benchmark-options"></datalist>
+        <ul class="tags" id="selected-benchmarks" aria-label="已选 Benchmark"></ul>
+      </div>
+      <p id="form-status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="remove" id="remove-paper" type="button" hidden>删除</button>
+        <button class="secondary" id="cancel" type="button">取消</button>
+        <button class="primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const storageKey = "videogen-paper-reading-log-v1";
+    const list = document.querySelector("#papers");
+    const template = document.querySelector("#paper-template");
+    const status = document.querySelector("#status");
+    const addButton = document.querySelector("#add-paper");
+    const emptyState = document.querySelector("#empty");
+    const dialog = document.querySelector("#paper-dialog");
+    const dialogTitle = document.querySelector("#dialog-title");
+    const form = document.querySelector("#paper-form");
+    const removeButton = document.querySelector("#remove-paper");
+    const counts = document.querySelector("#counts");
+    const benchmarkInput = document.querySelector("#benchmark-input");
+    const benchmarkOptions = document.querySelector("#benchmark-options");
+    const selectedBenchmarks = document.querySelector("#selected-benchmarks");
+    const formStatus = document.querySelector("#form-status");
+    const saveButton = form.querySelector("[type=submit]");
+    const shared = location.protocol === "http:" && location.pathname === "/papers/";
+    const importButton = document.querySelector("#import-local");
+    const exportButton = document.querySelector("#export-local");
+    const importFile = document.querySelector("#import-file");
+    let editingPaper = null;
+    let token = "";
+    let refreshPending = false;
+    let writePending = false;
+    let draftBenchmarks = [];
+
+    function hasContent(paper) {
+      return paper.benchmarks.length > 0 ||
+        [paper.title, paper.question, paper.method].some(value => value?.trim());
+    }
+
+    function addUniqueName(names, name) {
+      const trimmed = name.trim();
+      if (trimmed && !names.some(existing => existing.toLowerCase() === trimmed.toLowerCase())) {
+        names.push(trimmed);
+      }
+    }
+
+    const timeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+
+    function formatTime(value) {
+      return typeof value === "string" && Number.isFinite(Date.parse(value))
+        ? timeFormat.format(new Date(value)) : "未记录";
+    }
+
+    function normalizePaper(paper) {
+      const benchmarks = [];
+      const names = Array.isArray(paper.benchmarks)
+        ? paper.benchmarks
+        : (paper.benchmark ?? "").split(/\r?\n/);
+      names.forEach(name => addUniqueName(benchmarks, name));
+      return {
+        title: paper.title ?? "",
+        question: paper.question ?? "",
+        method: paper.method ?? "",
+        benchmarks,
+        ...(paper.read === true ? { read: true } : {}),
+        createdAt: paper.createdAt ?? null,
+        updatedAt: paper.updatedAt ?? null,
+      };
+    }
+
+    function loadRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        const records = Array.isArray(saved) ? saved : saved?.papers ?? [];
+        const papers = records.filter(Boolean).map(normalizePaper).filter(hasContent);
+        const catalog = [];
+        for (const name of saved?.catalog ?? []) addUniqueName(catalog, name);
+        for (const paper of papers) {
+          for (const name of paper.benchmarks) addUniqueName(catalog, name);
+        }
+        return { papers, catalog };
+      } catch {
+        status.textContent = "无法读取浏览器中的记录。";
+        return { papers: [], catalog: [] };
+      }
+    }
+
+    let { papers, catalog } = shared ? { papers: [], catalog: [] } : loadRecords();
+
+    if (shared) {
+      const hash = location.hash.slice(1);
+      if (hash) {
+        sessionStorage.setItem(storageKey + "-token", hash);
+        history.replaceState(null, "", location.pathname);
+      }
+      token = sessionStorage.getItem(storageKey + "-token") ?? "";
+      status.textContent = "正在连接 Zotero…";
+      importButton.hidden = false;
+      addButton.disabled = true;
+    } else {
+      status.textContent = "浏览器本地记录 · 同步版请从 Zotero 打开";
+      exportButton.hidden = false;
+    }
+    document.querySelector("#overview-controls").hidden = false;
+
+    async function sharedRequest(payload) {
+      if (!token) throw new Error("请从 Zotero 点击「打开总览」。");
+      let response;
+      try {
+        response = await fetch("/papers/api", {
+          method: payload ? "POST" : "GET",
+          headers: {
+            "X-Reading-Log-Token": token,
+            ...(payload ? { "Content-Type": "application/json" } : {}),
+          },
+          body: payload ? JSON.stringify(payload) : undefined,
+          cache: "no-store",
+        });
+      } catch {
+        throw new Error("无法连接 Zotero，请保持 Zotero 打开，并从面板重新打开总览。");
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "无法读取共享记录。");
+      return data;
+    }
+
+    function useSharedState(data) {
+      ({ papers, catalog } = data);
+      status.textContent = "与 Zotero 共用本机记录";
+      addButton.disabled = false;
+      renderPapers();
+    }
+
+    async function refreshShared() {
+      if (refreshPending || writePending || dialog.open) return;
+      refreshPending = true;
+      try {
+        const data = await sharedRequest();
+        if (!writePending && !dialog.open) useSharedState(data);
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        refreshPending = false;
+      }
+    }
+
+    exportButton.addEventListener("click", () => {
+      const file = new Blob([JSON.stringify({ papers, catalog }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "论文阅读记录-浏览器备份.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    importButton.addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files[0];
+      importFile.value = "";
+      if (!file || writePending) return;
+      writePending = true;
+      importButton.disabled = true;
+      try {
+        const records = JSON.parse(await file.text());
+        useSharedState(await sharedRequest({ action: "import", records }));
+        status.textContent = "已导入旧记录";
+      } catch (error) {
+        status.textContent = "导入失败：" + error.message;
+      } finally {
+        writePending = false;
+        importButton.disabled = false;
+      }
+    });
+
+    function savePapers() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ papers, catalog }));
+        status.textContent = "已保存在此浏览器";
+      } catch {
+        status.textContent = "浏览器未能保存记录，关闭页面前请复制已填写的内容。";
+      }
+    }
+
+    function makeTag(name, onRemove) {
+      const tag = document.createElement("li");
+      tag.className = "tag";
+      const label = document.createElement("span");
+      label.textContent = name;
+      tag.append(label);
+      if (onRemove) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "×";
+        button.setAttribute("aria-label", "移除 " + name);
+        button.addEventListener("click", onRemove);
+        tag.append(button);
+      }
+      return tag;
+    }
+
+    function renderSelectedBenchmarks() {
+      selectedBenchmarks.replaceChildren(...draftBenchmarks.map(name => makeTag(name, () => {
+        draftBenchmarks = draftBenchmarks.filter(benchmark => benchmark !== name);
+        renderSelectedBenchmarks();
+        benchmarkInput.focus();
+      })));
+      const available = catalog.filter(name => !draftBenchmarks.some(
+        selected => selected.toLowerCase() === name.toLowerCase(),
+      ));
+      benchmarkOptions.replaceChildren(...available.map(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        return option;
+      }));
+    }
+
+    function addPendingBenchmark() {
+      const name = benchmarkInput.value.trim();
+      if (!name) return;
+      const existing = catalog.find(item => item.toLowerCase() === name.toLowerCase());
+      addUniqueName(draftBenchmarks, existing ?? name);
+      benchmarkInput.value = "";
+      form.elements.title.setCustomValidity("");
+      renderSelectedBenchmarks();
+    }
+
+    function makePaperRow(paper) {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const title = paper.title?.trim() || "未命名论文";
+      row.querySelector("h2").textContent = title;
+      const metadata = row.querySelector(".paper-metadata");
+      metadata.textContent = [paper.authors, paper.year, paper.doi].filter(Boolean).join(" · ");
+      metadata.hidden = !metadata.textContent;
+      const link = row.querySelector(".zotero-link");
+      if (/^zotero:\/\/select\/(library|groups\/\d+)\/items\/[A-Z0-9]+$/.test(paper.zoteroLink ?? "")) {
+        link.href = paper.zoteroLink;
+        link.hidden = false;
+      }
+      row.querySelectorAll("[data-field]").forEach(field => {
+        field.textContent = paper[field.dataset.field]?.trim() || "—";
+      });
+      const benchmarks = row.querySelector(".paper-benchmarks");
+      if (paper.benchmarks.length) {
+        const tags = document.createElement("ul");
+        tags.className = "tags";
+        tags.append(...paper.benchmarks.map(name => makeTag(name)));
+        benchmarks.append(tags);
+      } else {
+        benchmarks.textContent = "—";
+      }
+      const timestamps = row.querySelector(".paper-timestamps");
+      for (const [label, value] of [["首次创建", paper.createdAt], ["最后编辑", paper.updatedAt]]) {
+        const entry = document.createElement("span");
+        entry.textContent = label + " " + formatTime(value);
+        timestamps.append(entry);
+      }
+      const editButton = row.querySelector(".edit");
+      editButton.setAttribute("aria-label", "编辑 " + title);
+      editButton.addEventListener("click", () => openEditor(paper));
+      return row;
+    }
+
+    function renderPapers() {
+      list.replaceChildren(...papers.map(makePaperRow));
+      emptyState.hidden = papers.length > 0;
+      counts.textContent = `共 ${papers.length} 篇论文`;
+    }
+
+    function openEditor(paper = null) {
+      editingPaper = paper;
+      formStatus.textContent = "";
+      form.reset();
+      form.elements.title.setCustomValidity("");
+      form.elements.title.readOnly = Boolean(paper?.zoteroKey);
+      dialogTitle.textContent = paper ? "编辑论文" : "添加论文";
+      removeButton.hidden = !paper;
+      draftBenchmarks = [...(paper?.benchmarks ?? [])];
+      if (paper) {
+        for (const name of ["title", "question", "method"]) {
+          form.elements[name].value = paper[name];
+        }
+      }
+      renderSelectedBenchmarks();
+      dialog.showModal();
+    }
+
+    form.addEventListener("input", () => form.elements.title.setCustomValidity(""));
+    document.querySelector("#add-benchmark").addEventListener("click", () => {
+      addPendingBenchmark();
+      benchmarkInput.focus();
+    });
+    benchmarkInput.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        addPendingBenchmark();
+      }
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (writePending) return;
+      addPendingBenchmark();
+      const fields = new FormData(form);
+      const paper = normalizePaper({
+        title: fields.get("title"),
+        question: fields.get("question"),
+        method: fields.get("method"),
+        benchmarks: draftBenchmarks,
+        read: editingPaper?.read,
+      });
+      if (!hasContent(paper)) {
+        form.elements.title.setCustomValidity("请至少填写一项内容。");
+        form.reportValidity();
+        return;
+      }
+
+      const existing = editingPaper;
+      const index = existing ? papers.indexOf(existing) : papers.length;
+      if (shared) {
+        await saveShared({
+          action: "save", paper: { ...paper, id: existing?.id }, version: existing?.version,
+        });
+      } else {
+        const now = new Date().toISOString();
+        paper.createdAt = existing ? existing.createdAt : now;
+        paper.updatedAt = now;
+        papers[index] = paper;
+        for (const name of paper.benchmarks) addUniqueName(catalog, name);
+        savePapers();
+        dialog.close();
+        renderPapers();
+      }
+      if (!dialog.open) list.children[index]?.querySelector(".edit").focus();
+    });
+
+    async function saveShared(payload) {
+      writePending = true;
+      saveButton.disabled = true;
+      removeButton.disabled = true;
+      formStatus.textContent = "";
+      try {
+        useSharedState(await sharedRequest(payload));
+        dialog.close();
+      } catch (error) {
+        formStatus.textContent = error.message;
+      } finally {
+        writePending = false;
+        saveButton.disabled = false;
+        removeButton.disabled = false;
+      }
+    }
+
+    removeButton.addEventListener("click", async () => {
+      if (writePending || !editingPaper || !window.confirm("删除这条论文记录？")) return;
+      if (shared) {
+        await saveShared({ action: "delete", id: editingPaper.id, version: editingPaper.version });
+      } else {
+        papers.splice(papers.indexOf(editingPaper), 1);
+        savePapers();
+        dialog.close();
+        renderPapers();
+      }
+      if (!dialog.open) addButton.focus();
+    });
+
+    addButton.addEventListener("click", () => openEditor());
+    document.querySelector("#cancel").addEventListener("click", () => dialog.close());
+    renderPapers();
+    if (shared) {
+      window.addEventListener("focus", refreshShared);
+      refreshShared();
+    }
+  </script>
+</body>
+</html>
