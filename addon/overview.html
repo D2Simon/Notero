@@ -104,11 +104,45 @@
       align-items: start;
     }
 
-    .paper h2 {
-      margin: 4px 0;
-      font-size: 1.25rem;
+    .view-switch {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .view-switch button {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px 8px 0 0;
+      border-bottom: 2px solid transparent;
+    }
+    .view-switch [aria-pressed="true"] {
+      border-bottom-color: var(--accent);
+      color: var(--accent);
+      font-weight: 650;
+    }
+    .paper-record { min-width: 0; }
+    .paper-record summary {
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .paper-title {
+      font-size: 1.16rem;
+      font-weight: 650;
       line-height: 1.4;
+      color: #202b25;
       overflow-wrap: anywhere;
+    }
+    .paper-summary-meta {
+      display: block;
+      margin: 6px 0 0 1em;
+    }
+    .paper-summary-meta span { display: block; }
+    .paper-summary-meta [hidden] { display: none; }
+    .paper-record-body {
+      margin: 14px 0 0 1em;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
     }
 
     .paper-metadata {
@@ -153,29 +187,24 @@
       border-radius: 12px;
       background: #fff;
     }
-    .catalog summary { cursor: pointer; font-weight: 650; }
+    .catalog h2 { margin: 0; font-size: 1.05rem; }
     .catalog h3 { margin: 16px 0 6px; font-size: .95rem; }
-    .catalog-entry {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(100px, 175px) auto;
+    .catalog-group {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-      align-items: center;
-      padding: 4px 0;
     }
-    .catalog-entry input, .catalog-entry button { padding: 7px 9px; }
-    .catalog-entry .benchmark-name {
-      text-align: left;
-      background: transparent;
+    .benchmark-name {
+      background: #eef3ea;
       color: var(--accent);
+      text-align: left;
       overflow-wrap: anywhere;
+      padding: 6px 10px;
     }
-    .catalog-entry [hidden] { display: none; }
+    .benchmark-name:hover { background: #e0eadf; }
     .publication { margin: 2px 0 5px; font-size: .88rem; }
     .paper-collections { color: var(--muted); margin: 4px 0; font-size: .85rem; }
-    @media (max-width: 520px) {
-      .catalog-entry { grid-template-columns: minmax(0, 1fr) auto; }
-      .catalog-entry .benchmark-name { grid-column: 1 / -1; }
-    }
+
     .zotero-link { color: var(--accent); font-size: .85rem; }
     #form-status { margin: 0; color: #8b312a; }
     #form-status:empty { display: none; }
@@ -183,7 +212,7 @@
     .paper-details {
       display: grid;
       gap: 16px;
-      margin: 0;
+      margin: 14px 0 0;
     }
 
     .paper-details dt {
@@ -324,49 +353,60 @@
       <button class="secondary" id="import-local" type="button" hidden>导入旧记录</button>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
     </div>
-    <section class="filters" aria-label="筛选论文">
-      <label>Zotero 分类<select id="collection-filter"></select></label>
-      <label>发表时间<select id="publication-sort">
-        <option value="desc">由新到旧</option><option value="asc">由旧到新</option>
-      </select></label>
-      <label>Benchmark<select id="benchmark-filter"></select></label>
+    <nav class="view-switch" aria-label="总览视图">
+      <button type="button" id="show-papers" aria-pressed="true" aria-controls="papers-view">论文</button>
+      <button type="button" id="show-benchmarks" aria-pressed="false" aria-controls="benchmark-view">Benchmark</button>
+    </nav>
+    <section id="papers-view" aria-label="论文">
+      <div class="filters" aria-label="筛选论文">
+        <label>Zotero 分类<select id="collection-filter"></select></label>
+        <label>发表时间<select id="publication-sort">
+          <option value="desc">由新到旧</option><option value="asc">由旧到新</option>
+        </select></label>
+        <label>Benchmark<select id="benchmark-filter"></select></label>
+      </div>
+      <p id="empty">还没有论文记录。点击「添加论文」开始。</p>
+      <ul id="papers" role="list" aria-label="论文列表"></ul>
     </section>
-    <details class="catalog" id="benchmark-catalog">
-      <summary id="catalog-summary">Benchmark 目录</summary>
-      <datalist id="category-options"></datalist>
+    <section class="catalog" id="benchmark-view" aria-labelledby="catalog-summary" hidden>
+      <h2 id="catalog-summary">Benchmark 目录</h2>
       <div id="catalog-groups"></div>
-    </details>
-    <p id="empty">还没有论文记录。点击「添加论文」开始。</p>
-    <ul id="papers" role="list" aria-label="论文列表"></ul>
+    </section>
   </main>
 
   <template id="paper-template">
     <li class="paper">
       <div class="title-row">
-        <div>
-          <h2></h2>
-          <p class="paper-metadata" hidden></p>
-          <p class="publication"></p>
-          <p class="paper-collections" hidden></p>
-          <a class="zotero-link" hidden>在 Zotero 中打开</a>
-          <p class="paper-timestamps"></p>
-        </div>
+        <details class="paper-record">
+          <summary>
+            <span class="paper-title"></span>
+            <span class="paper-summary-meta">
+              <span class="publication"></span>
+              <span class="paper-collections" hidden></span>
+            </span>
+          </summary>
+          <div class="paper-record-body">
+            <p class="paper-metadata" hidden></p>
+            <a class="zotero-link" hidden>在 Zotero 中打开</a>
+            <p class="paper-timestamps"></p>
+            <dl class="paper-details">
+              <div>
+                <dt>研究问题</dt>
+                <dd data-field="question"></dd>
+              </div>
+              <div>
+                <dt>方法</dt>
+                <dd data-field="method"></dd>
+              </div>
+              <div>
+                <dt>Benchmark</dt>
+                <dd class="paper-benchmarks"></dd>
+              </div>
+            </dl>
+          </div>
+        </details>
         <button class="secondary edit" type="button">编辑</button>
       </div>
-      <dl class="paper-details">
-        <div>
-          <dt>研究问题</dt>
-          <dd data-field="question"></dd>
-        </div>
-        <div>
-          <dt>方法</dt>
-          <dd data-field="method"></dd>
-        </div>
-        <div>
-          <dt>Benchmark</dt>
-          <dd class="paper-benchmarks"></dd>
-        </div>
-      </dl>
     </li>
   </template>
 
@@ -429,7 +469,10 @@
     const publicationSort = document.querySelector("#publication-sort");
     const catalogGroups = document.querySelector("#catalog-groups");
     const catalogSummary = document.querySelector("#catalog-summary");
-    const categoryOptions = document.querySelector("#category-options");
+    const papersView = document.querySelector("#papers-view");
+    const benchmarkView = document.querySelector("#benchmark-view");
+    const showPapers = document.querySelector("#show-papers");
+    const showBenchmarks = document.querySelector("#show-benchmarks");
     let editingPaper = null;
     let token = "";
     let refreshPending = false;
@@ -482,14 +525,14 @@
         for (const paper of papers) {
           for (const name of paper.benchmarks) addUniqueName(catalog, name);
         }
-        return { papers, catalog, benchmarkCategories: saved?.benchmarkCategories ?? {} };
+        return { papers, catalog };
       } catch {
         status.textContent = "无法读取浏览器中的记录。";
-        return { papers: [], catalog: [], benchmarkCategories: {} };
+        return { papers: [], catalog: [] };
       }
     }
 
-    let { papers, catalog, benchmarkCategories } = shared ? { papers: [], catalog: [], benchmarkCategories: {} } : loadRecords();
+    let { papers, catalog } = shared ? { papers: [], catalog: [] } : loadRecords();
 
     if (shared) {
       const hash = location.hash.slice(1);
@@ -529,7 +572,7 @@
     }
 
     function useSharedState(data) {
-      ({ papers, catalog, benchmarkCategories = {} } = data);
+      ({ papers, catalog } = data);
       status.textContent = "与 Zotero 共用本机记录";
       addButton.disabled = false;
       renderPapers();
@@ -549,7 +592,7 @@
     }
 
     exportButton.addEventListener("click", () => {
-      const file = new Blob([JSON.stringify({ papers, catalog, benchmarkCategories }, null, 2)], { type: "application/json" });
+      const file = new Blob([JSON.stringify({ papers, catalog }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
@@ -579,7 +622,7 @@
 
     function savePapers() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ papers, catalog, benchmarkCategories }));
+        localStorage.setItem(storageKey, JSON.stringify({ papers, catalog }));
         status.textContent = "已保存在此浏览器";
       } catch {
         status.textContent = "浏览器未能保存记录，关闭页面前请复制已填写的内容。";
@@ -632,7 +675,8 @@
     function makePaperRow(paper) {
       const row = template.content.firstElementChild.cloneNode(true);
       const title = paper.title?.trim() || "未命名论文";
-      row.querySelector("h2").textContent = title;
+      row.querySelector(".paper-title").textContent = title;
+      row.dataset.record = paper.id ?? JSON.stringify([paper.title, paper.createdAt]);
       const metadata = row.querySelector(".paper-metadata");
       metadata.textContent = [paper.authors, paper.doi].filter(Boolean).join(" · ");
       metadata.hidden = !metadata.textContent;
@@ -696,7 +740,13 @@
         if (!first || !second) return Number(Boolean(second)) - Number(Boolean(first));
         return (publicationSort.value === "asc" ? 1 : -1) * first.localeCompare(second);
       });
-      list.replaceChildren(...filtered.map(makePaperRow));
+      const expanded = new Set(Array.from(list.children)
+        .filter(row => row.querySelector(".paper-record").open).map(row => row.dataset.record));
+      list.replaceChildren(...filtered.map(paper => {
+        const row = makePaperRow(paper);
+        row.querySelector(".paper-record").open = expanded.has(row.dataset.record);
+        return row;
+      }));
       emptyState.hidden = filtered.length > 0;
       emptyState.textContent = papers.length
         ? "没有符合筛选条件的论文。" : "还没有论文记录。点击「添加论文」开始。";
@@ -704,83 +754,63 @@
         ? `共 ${papers.length} 篇论文` : `显示 ${filtered.length} 篇 / 共 ${papers.length} 篇论文`;
     }
 
-    function renderCatalog() {
+    function showView(benchmarks) {
+      papersView.hidden = benchmarks;
+      benchmarkView.hidden = !benchmarks;
+      showPapers.setAttribute("aria-pressed", String(!benchmarks));
+      showBenchmarks.setAttribute("aria-pressed", String(benchmarks));
+    }
+
+    function benchmarkGroups() {
       const groups = new Map();
-      const usage = new Map();
+      const names = new Map(catalog.map(name => [name.toLowerCase(), name]));
+      const used = new Set();
+
       for (const paper of papers) {
-        for (const name of paper.benchmarks) {
-          const key = name.toLowerCase();
-          usage.set(key, (usage.get(key) ?? 0) + 1);
+        const paths = pathsFor(paper);
+        for (const key of new Set(paper.benchmarks.map(name => name.toLowerCase()))) {
+          used.add(key);
+          for (const category of new Set(paths.length ? paths : ["!unfiled"])) {
+            if (!groups.has(category)) groups.set(category, new Map());
+            const entries = groups.get(category);
+            entries.set(key, (entries.get(key) ?? 0) + 1);
+          }
         }
       }
-      for (const name of [...catalog].sort((a, b) => a.localeCompare(b))) {
-        const key = name.toLowerCase();
-        const category = Object.hasOwn(benchmarkCategories, key) ? benchmarkCategories[key] : "";
-        if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push({ name, key, count: usage.get(key) ?? 0 });
-      }
+      const unused = new Map([...names.keys()].filter(key => !used.has(key)).map(key => [key, 0]));
+      if (unused.size) groups.set("", unused);
+      return { groups, names };
+    }
+
+    function renderCatalog() {
+      const { groups, names } = benchmarkGroups();
       catalogSummary.textContent = `Benchmark 目录（${catalog.length}）`;
-      categoryOptions.replaceChildren(...Array.from(groups.keys()).filter(Boolean).map(category => {
-        const option = document.createElement("option");
-        option.value = category;
-        return option;
-      }));
       catalogGroups.replaceChildren();
       if (!catalog.length) catalogGroups.textContent = "还没有收录 Benchmark。";
-      for (const [category, entries] of [...groups].sort(([a], [b]) => !a - !b || a.localeCompare(b))) {
+      const categories = [...groups.keys()].filter(key => key && key !== "!unfiled")
+        .sort((a, b) => a.localeCompare(b));
+      for (const category of [...categories, "!unfiled", ""]) {
+        const entries = groups.get(category);
+        if (!entries) continue;
         const title = document.createElement("h3");
-        title.textContent = category || "未分类";
-        catalogGroups.append(title);
-        for (const { name, key, count } of entries) {
-          const row = document.createElement("div");
-          row.className = "catalog-entry";
+        title.textContent = category === "!unfiled" ? "未加入分类" : category || "未关联论文";
+        const group = document.createElement("div");
+        group.className = "catalog-group";
+        for (const [key, count] of [...entries].sort(([a], [b]) => a.localeCompare(b))) {
           const filter = document.createElement("button");
           filter.type = "button";
           filter.className = "benchmark-name";
-          filter.textContent = `${name}（${count} 篇）`;
+          filter.textContent = `${names.get(key) ?? key}（${count} 篇）`;
           filter.addEventListener("click", () => {
+            collectionFilter.value = category;
             benchmarkFilter.value = key;
             renderList();
+            showView(false);
+            benchmarkFilter.focus();
           });
-          const input = document.createElement("input");
-          input.value = category;
-          input.placeholder = "输入或选择类别";
-          input.setAttribute("list", "category-options");
-          input.setAttribute("aria-label", name + " 的类别");
-          const save = document.createElement("button");
-          save.type = "button";
-          save.className = "secondary";
-          save.textContent = "保存";
-          save.addEventListener("click", () => saveCategory(name, input.value, save));
-          input.addEventListener("keydown", event => {
-            if (event.key === "Enter" && !event.isComposing) save.click();
-          });
-          row.append(filter, input, save);
-          catalogGroups.append(row);
+          group.append(filter);
         }
-      }
-    }
-
-    async function saveCategory(name, category, button) {
-      if (writePending) return;
-      writePending = true;
-      button.disabled = true;
-      try {
-        if (shared) {
-          useSharedState(await sharedRequest({ action: "benchmark-category", name, category }));
-        } else {
-          const entries = new Map(Object.entries(benchmarkCategories));
-          if (category.trim()) entries.set(name.toLowerCase(), category.trim());
-          else entries.delete(name.toLowerCase());
-          benchmarkCategories = Object.fromEntries(entries);
-          savePapers();
-          renderCatalog();
-        }
-      } catch (error) {
-        status.textContent = error.message;
-      } finally {
-        writePending = false;
-        button.disabled = false;
+        catalogGroups.append(title, group);
       }
     }
 
@@ -791,6 +821,9 @@
       renderCatalog();
       renderList();
     }
+
+    showPapers.addEventListener("click", () => showView(false));
+    showBenchmarks.addEventListener("click", () => showView(true));
 
     for (const filter of [collectionFilter, publicationSort, benchmarkFilter]) {
       filter.addEventListener("change", renderList);

@@ -70,12 +70,12 @@ function userError(message, status = 400) {
 }
 
 async function readState() {
-  if (!await IOUtils.exists(dataPath)) return { papers: [], catalog: [], benchmarkCategories: {} };
+  if (!await IOUtils.exists(dataPath)) return { papers: [], catalog: [] };
   const saved = JSON.parse(await IOUtils.readUTF8(dataPath));
   if (!Array.isArray(saved.papers) || !Array.isArray(saved.catalog)) {
     throw new Error("Invalid reading log");
   }
-  return { ...saved, benchmarkCategories: saved.benchmarkCategories ?? {} };
+  return saved;
 }
 
 function commit(change) {
@@ -146,11 +146,6 @@ function importLegacy(data) {
   if (!Array.isArray(incoming)) throw userError("请选择由论文阅读记录导出的 JSON 文件。");
   return commit(next => {
     if (Array.isArray(data.catalog)) next.catalog.push(...names(data.catalog));
-    const categories = new Map(Object.entries(next.benchmarkCategories ?? {}));
-    for (const [name, category] of Object.entries(data.benchmarkCategories ?? {})) {
-      if (text(category) && !categories.has(name)) categories.set(name, text(category));
-    }
-    next.benchmarkCategories = Object.fromEntries(categories);
     for (const input of incoming) {
       if (!input || typeof input !== "object") continue;
       const paper = notes(input);
@@ -176,17 +171,6 @@ function importLegacy(data) {
         });
       }
     }
-  });
-}
-
-function categorizeBenchmark(name, category) {
-  return commit(next => {
-    const key = next.catalog.find(entry => entry.toLowerCase() === text(name).toLowerCase())?.toLowerCase();
-    if (!key) throw userError("找不到这个 Benchmark。");
-    const categories = new Map(Object.entries(next.benchmarkCategories ?? {}));
-    if (text(category)) categories.set(key, text(category));
-    else categories.delete(key);
-    next.benchmarkCategories = Object.fromEntries(categories);
   });
 }
 
@@ -276,7 +260,6 @@ function startBridge() {
             case "save": await saveRecord(data.paper, data.version); break;
             case "delete": await deleteRecord(data.id, data.version); break;
             case "import": await importLegacy(data.records); break;
-            case "benchmark-category": await categorizeBenchmark(data.name, data.category); break;
             default: throw userError("未知操作。");
           }
         } else if (request.method !== "GET") {
