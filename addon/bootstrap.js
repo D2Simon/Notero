@@ -48,6 +48,7 @@ function notes(input) {
     doi: text(input.doi),
     question: text(input.question),
     method: text(input.method),
+    critique: text(input.critique),
     benchmarks: names(Array.isArray(input.benchmarks)
       ? input.benchmarks : text(input.benchmark).split(/\r?\n/)),
   };
@@ -118,12 +119,13 @@ function saveRecord(input, version, ref = null) {
       ...existing,
       ...normalized,
       ...metadata,
+      critique: input.critique === undefined ? text(existing?.critique) : normalized.critique,
       id: existing?.id ?? uuid(),
       version: (existing?.version ?? 0) + 1,
       createdAt: existing ? timestamp(existing.createdAt) : now,
       updatedAt: now,
     };
-    if (!record.title && !record.method && !record.question && !record.benchmarks.length) {
+    if (!record.title && !record.method && !record.question && !record.critique && !record.benchmarks.length) {
       throw userError("请至少填写一项内容。");
     }
     if (index < 0) next.papers.push(record);
@@ -149,16 +151,18 @@ function importLegacy(data) {
     for (const input of incoming) {
       if (!input || typeof input !== "object") continue;
       const paper = notes(input);
-      if (!paper.title && !paper.question && !paper.method && !paper.benchmarks.length) continue;
+      if (!paper.title && !paper.question && !paper.method && !paper.critique && !paper.benchmarks.length) continue;
       const same = next.papers.filter(existing => titleKey(existing.title) === titleKey(paper.title));
       if (same.some(existing =>
         existing.question === paper.question && existing.method === paper.method &&
+        text(existing.critique) === paper.critique &&
         JSON.stringify(existing.benchmarks) === JSON.stringify(paper.benchmarks))) continue;
       if (same.length === 1 && same[0].zoteroKey && !same[0].question && !same[0].method &&
-          !same[0].benchmarks.length) {
+          !same[0].critique && !same[0].benchmarks.length) {
         Object.assign(same[0], {
           question: paper.question,
           method: paper.method,
+          critique: paper.critique,
           benchmarks: paper.benchmarks,
           createdAt: timestamp(input.createdAt) ?? timestamp(same[0].createdAt),
           updatedAt: new Date().toISOString(),
@@ -363,7 +367,7 @@ function showPanel(panel) {
   details.style.cssText = "display:grid; gap:3px; margin:8px 0";
   for (const [label, value] of [
     ["研究问题", paper.question],
-    ["方法", paper.method], ["Benchmark", paper.benchmarks.join("、")],
+    ["方法", paper.method], ["锐评", paper.critique], ["Benchmark", paper.benchmarks.join("、")],
     ["首次创建", formatTime(paper.createdAt)], ["最后编辑", formatTime(paper.updatedAt)],
   ]) {
     element(details, "dt", label).style.cssText = "font-weight:600; margin-top:5px";
@@ -391,6 +395,7 @@ function editPanel(panel, paper) {
   };
   const question = textarea("研究问题", paper?.question);
   const method = textarea("方法", paper?.method);
+  const critique = textarea("锐评", paper?.critique);
   const selection = [...(paper?.benchmarks ?? [])];
 
   const benchmark = element(form, "div");
@@ -458,7 +463,7 @@ function editPanel(panel, paper) {
     save.disabled = true;
     try {
       await saveRecord({
-        id: paper?.id, question: question.value, method: method.value, benchmarks: selection,
+        id: paper?.id, question: question.value, method: method.value, critique: critique.value, benchmarks: selection,
       }, paper?.version, ref);
       if (root.contains(form)) showPanel(panel);
     } catch (error) {

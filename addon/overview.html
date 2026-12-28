@@ -399,6 +399,10 @@
                 <dd data-field="method"></dd>
               </div>
               <div>
+                <dt>锐评</dt>
+                <dd data-field="critique"></dd>
+              </div>
+              <div>
                 <dt>Benchmark</dt>
                 <dd class="paper-benchmarks"></dd>
               </div>
@@ -424,6 +428,10 @@
       <label>
         方法
         <textarea name="method" rows="3"></textarea>
+      </label>
+      <label>
+        锐评
+        <textarea name="critique" rows="3"></textarea>
       </label>
       <div class="benchmark-field">
         <label for="benchmark-input">Benchmark</label>
@@ -481,7 +489,7 @@
 
     function hasContent(paper) {
       return paper.benchmarks.length > 0 ||
-        [paper.title, paper.question, paper.method].some(value => value?.trim());
+        [paper.title, paper.question, paper.method, paper.critique].some(value => value?.trim());
     }
 
     function addUniqueName(names, name) {
@@ -508,6 +516,7 @@
         title: paper.title ?? "",
         question: paper.question ?? "",
         method: paper.method ?? "",
+        critique: paper.critique ?? "",
         benchmarks,
         ...(paper.read === true ? { read: true } : {}),
         createdAt: paper.createdAt ?? null,
@@ -839,7 +848,7 @@
       removeButton.hidden = !paper;
       draftBenchmarks = [...(paper?.benchmarks ?? [])];
       if (paper) {
-        for (const name of ["title", "question", "method"]) {
+        for (const name of ["title", "question", "method", "critique"]) {
           form.elements[name].value = paper[name];
         }
       }
@@ -868,6 +877,7 @@
         title: fields.get("title"),
         question: fields.get("question"),
         method: fields.get("method"),
+        critique: fields.get("critique"),
         benchmarks: draftBenchmarks,
         read: editingPaper?.read,
       });
