@@ -70,18 +70,18 @@ function userError(message, status = 400) {
 }
 
 async function readState() {
-  if (!await IOUtils.exists(dataPath)) return { papers: [], catalog: [] };
+  if (!await IOUtils.exists(dataPath)) return { papers: [], catalog: [], benchmarkCategories: {} };
   const saved = JSON.parse(await IOUtils.readUTF8(dataPath));
   if (!Array.isArray(saved.papers) || !Array.isArray(saved.catalog)) {
     throw new Error("Invalid reading log");
   }
-  return saved;
+  return { ...saved, benchmarkCategories: saved.benchmarkCategories ?? {} };
 }
 
 function commit(change) {
   const operation = writeQueue.then(async () => {
     if (!state) throw userError("无法读取共享记录，请检查记录文件。", 503);
-    const next = JSON.parse(JSON.stringify(state));
+    const next = JSON.parse(JSON.stringify(await overviewState()));
     change(next);
     next.catalog = names([...next.catalog, ...next.papers.flatMap(paper => paper.benchmarks)]);
     await IOUtils.writeUTF8(dataPath, JSON.stringify(next, null, 2) + "\n", {
@@ -146,6 +146,11 @@ function importLegacy(data) {
   if (!Array.isArray(incoming)) throw userError("请选择由论文阅读记录导出的 JSON 文件。");
   return commit(next => {
     if (Array.isArray(data.catalog)) next.catalog.push(...names(data.catalog));
+    const categories = new Map(Object.entries(next.benchmarkCategories ?? {}));
+    for (const [name, category] of Object.entries(data.benchmarkCategories ?? {})) {
+      if (text(category) && !categories.has(name)) categories.set(name, text(category));
+    }
+    next.benchmarkCategories = Object.fromEntries(categories);
     for (const input of incoming) {
       if (!input || typeof input !== "object") continue;
       const paper = notes(input);
@@ -172,6 +177,34 @@ function importLegacy(data) {
       }
     }
   });
+}
+
+function categorizeBenchmark(name, category) {
+  return commit(next => {
+    const key = next.catalog.find(entry => entry.toLowerCase() === text(name).toLowerCase())?.toLowerCase();
+    if (!key) throw userError("找不到这个 Benchmark。");
+    const categories = new Map(Object.entries(next.benchmarkCategories ?? {}));
+    if (text(category)) categories.set(key, text(category));
+    else categories.delete(key);
+    next.benchmarkCategories = Object.fromEntries(categories);
+  });
+}
+
+async function overviewState() {
+  const snapshot = state;
+  const papers = await Promise.all(snapshot.papers.map(async paper => {
+    const match = /^(\d+):([A-Z0-9]+)$/.exec(paper.zoteroKey ?? "");
+    if (!match) return paper;
+    try {
+      const item = await Zotero.Items.getByLibraryAndKeyAsync(Number(match[1]), match[2]);
+      const reference = item && !item.deleted && itemReference(item);
+      return reference ? { ...paper, ...reference } : paper;
+    } catch (error) {
+      Zotero.logError(error);
+      return paper;
+    }
+  }));
+  return { ...snapshot, papers };
 }
 
 function startBridge() {
@@ -243,12 +276,13 @@ function startBridge() {
             case "save": await saveRecord(data.paper, data.version); break;
             case "delete": await deleteRecord(data.id, data.version); break;
             case "import": await importLegacy(data.records); break;
+            case "benchmark-category": await categorizeBenchmark(data.name, data.category); break;
             default: throw userError("未知操作。");
           }
         } else if (request.method !== "GET") {
           throw userError("不支持此请求。", 405);
         }
-        respond(response, 200, type, JSON.stringify(state));
+        respond(response, 200, type, JSON.stringify(await overviewState()));
       } catch (error) {
         if (!error.status) Zotero.logError(error);
         respond(response, error.status ?? 500, type, JSON.stringify({
@@ -264,6 +298,20 @@ function startBridge() {
   overviewURL = origin() + "/papers/#" + token;
 }
 
+function collectionNames(item) {
+  const output = [];
+  for (const id of item.getCollections()) {
+    let collection = Zotero.Collections.get(id);
+    const path = [];
+    while (collection && !collection.deleted) {
+      path.unshift(collection.name);
+      collection = collection.parentID ? Zotero.Collections.get(collection.parentID) : null;
+    }
+    if (path.length) output.push(path);
+  }
+  return output;
+}
+
 function itemReference(item) {
   const parent = item?.parentItem ?? item;
   if (!parent || !(parent.isRegularItem() || parent.isAttachment())) return null;
@@ -272,10 +320,14 @@ function itemReference(item) {
     [creator.firstName, creator.lastName].filter(Boolean).join(" ")).filter(Boolean).join("，") : "";
   const library = Zotero.Libraries.get(parent.libraryID);
   const path = library.libraryType === "group" ? "groups/" + library.groupID : "library";
+  const rawDate = parent.getField("date", true, true);
+  const date = text(Zotero.Date.multipartToSQL(rawDate)).replace(/-00(?=-|$).*/, "");
   return {
     title: field("title") || "未命名论文",
     authors,
     year: field("date").match(/\b\d{4}\b/)?.[0] ?? "",
+    publicationDate: /^\d{4}(?:-\d{2}){0,2}$/.test(date) && !date.startsWith("0000") ? date : "",
+    collections: collectionNames(parent),
     doi: field("DOI"),
     zoteroKey: parent.libraryID + ":" + parent.key,
     zoteroLink: "zotero://select/" + path + "/items/" + parent.key,
