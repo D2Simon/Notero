@@ -360,8 +360,15 @@
     <section id="papers-view" aria-label="论文">
       <div class="filters" aria-label="筛选论文">
         <label>Zotero 分类<select id="collection-filter"></select></label>
-        <label>发表时间<select id="publication-sort">
-          <option value="desc">由新到旧</option><option value="asc">由旧到新</option>
+        <label>排序<select id="paper-sort">
+          <optgroup label="发表时间">
+            <option value="published-desc">发表时间 · 由新到旧</option>
+            <option value="published-asc">发表时间 · 由旧到新</option>
+          </optgroup>
+          <optgroup label="添加笔记顺序">
+            <option value="added-desc">最近添加优先</option>
+            <option value="added-asc">最早添加优先</option>
+          </optgroup>
         </select></label>
         <label>Benchmark<select id="benchmark-filter"></select></label>
       </div>
@@ -474,7 +481,7 @@
     const importFile = document.querySelector("#import-file");
     const collectionFilter = document.querySelector("#collection-filter");
     const benchmarkFilter = document.querySelector("#benchmark-filter");
-    const publicationSort = document.querySelector("#publication-sort");
+    const paperSort = document.querySelector("#paper-sort");
     const catalogGroups = document.querySelector("#catalog-groups");
     const catalogSummary = document.querySelector("#catalog-summary");
     const papersView = document.querySelector("#papers-view");
@@ -738,17 +745,23 @@
       if (Array.from(select.options).some(option => option.value === selected)) select.value = selected;
     }
 
+    function sortPapers(filtered, order) {
+      if (order === "added-asc") return filtered;
+      if (order === "added-desc") return filtered.reverse();
+      return filtered.sort((a, b) => {
+        const first = publicationDate(a);
+        const second = publicationDate(b);
+        if (!first || !second) return Number(Boolean(second)) - Number(Boolean(first));
+        return (order === "published-asc" ? 1 : -1) * first.localeCompare(second);
+      });
+    }
+
     function renderList() {
       const filtered = papers.filter(paper =>
         (!collectionFilter.value || (collectionFilter.value === "!unfiled"
           ? !paper.collections?.length : pathsFor(paper).includes(collectionFilter.value))) &&
         (!benchmarkFilter.value || paper.benchmarks.some(name => name.toLowerCase() === benchmarkFilter.value)));
-      filtered.sort((a, b) => {
-        const first = publicationDate(a);
-        const second = publicationDate(b);
-        if (!first || !second) return Number(Boolean(second)) - Number(Boolean(first));
-        return (publicationSort.value === "asc" ? 1 : -1) * first.localeCompare(second);
-      });
+      sortPapers(filtered, paperSort.value);
       const expanded = new Set(Array.from(list.children)
         .filter(row => row.querySelector(".paper-record").open).map(row => row.dataset.record));
       list.replaceChildren(...filtered.map(paper => {
@@ -834,7 +847,7 @@
     showPapers.addEventListener("click", () => showView(false));
     showBenchmarks.addEventListener("click", () => showView(true));
 
-    for (const filter of [collectionFilter, publicationSort, benchmarkFilter]) {
+    for (const filter of [collectionFilter, paperSort, benchmarkFilter]) {
       filter.addEventListener("change", renderList);
     }
 
