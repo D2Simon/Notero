@@ -143,16 +143,23 @@ function deleteRecord(id, version) {
   });
 }
 
-function importLegacy(data) {
+async function importLegacy(data) {
   const incoming = Array.isArray(data) ? data : data?.papers;
   if (!Array.isArray(incoming)) throw userError("请选择由论文阅读记录导出的 JSON 文件。");
+  const candidates = await Promise.all(incoming.filter(input => input && typeof input === "object").map(async input => {
+    const paper = notes(input);
+    const ref = await referenceForRecord(input);
+    const matchesSource = ref && (titleKey(ref.title) === titleKey(paper.title) ||
+      (ref.doi && ref.doi.toLowerCase() === paper.doi.toLowerCase()));
+    return { input, paper, ref: matchesSource ? ref : null };
+  }));
   return commit(next => {
     if (Array.isArray(data.catalog)) next.catalog.push(...names(data.catalog));
-    for (const input of incoming) {
-      if (!input || typeof input !== "object") continue;
-      const paper = notes(input);
+    for (const { input, paper, ref } of candidates) {
       if (!paper.title && !paper.question && !paper.method && !paper.critique && !paper.benchmarks.length) continue;
-      const same = next.papers.filter(existing => titleKey(existing.title) === titleKey(paper.title));
+      const same = next.papers.filter(existing =>
+        (ref && existing.zoteroKey === ref.zoteroKey) ||
+        ((!ref || !existing.zoteroKey) && titleKey(existing.title) === titleKey(paper.title)));
       if (same.some(existing =>
         existing.question === paper.question && existing.method === paper.method &&
         text(existing.critique) === paper.critique &&
@@ -170,7 +177,9 @@ function importLegacy(data) {
         });
       } else {
         next.papers.push({
-          ...paper, ...(input.read === true ? { read: true } : {}), id: uuid(), version: 1,
+          ...paper,
+          ...(ref && !next.papers.some(existing => existing.zoteroKey === ref.zoteroKey) ? ref : {}),
+          ...(input.read === true ? { read: true } : {}), id: uuid(), version: 1,
           createdAt: timestamp(input.createdAt), updatedAt: timestamp(input.updatedAt),
         });
       }
@@ -178,19 +187,23 @@ function importLegacy(data) {
   });
 }
 
+async function referenceForRecord(paper) {
+  const match = /^(\d+):([A-Z0-9]+)$/.exec(paper.zoteroKey ?? "");
+  if (!match) return null;
+  try {
+    const item = await Zotero.Items.getByLibraryAndKeyAsync(Number(match[1]), match[2]);
+    return item && !item.deleted ? itemReference(item) : null;
+  } catch (error) {
+    Zotero.logError(error);
+    return null;
+  }
+}
+
 async function overviewState() {
   const snapshot = state;
   const papers = await Promise.all(snapshot.papers.map(async paper => {
-    const match = /^(\d+):([A-Z0-9]+)$/.exec(paper.zoteroKey ?? "");
-    if (!match) return paper;
-    try {
-      const item = await Zotero.Items.getByLibraryAndKeyAsync(Number(match[1]), match[2]);
-      const reference = item && !item.deleted && itemReference(item);
-      return reference ? { ...paper, ...reference } : paper;
-    } catch (error) {
-      Zotero.logError(error);
-      return paper;
-    }
+    const reference = await referenceForRecord(paper);
+    return reference ? { ...paper, ...reference } : paper;
   }));
   return { ...snapshot, papers };
 }

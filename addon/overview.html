@@ -6,21 +6,23 @@
   <title>论文阅读记录</title>
   <style>
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #f4f5ef;
-      color: #202b25;
-      --accent: #245541;
-      --line: #d8ded5;
-      --muted: #55665d;
+      background: #0c0c0d;
+      color: #ececee;
+      --accent: #a78bfa;
+      --line: #34303f;
+      --muted: #a9a5b4;
+      --panel: #16161a;
+      --panel-strong: #1d1d22;
     }
 
     * { box-sizing: border-box; }
     body { margin: 0; }
 
     main {
-      width: min(100% - 40px, 920px);
-      margin: clamp(32px, 8vw, 88px) auto;
+      width: min(100% - 40px, 1100px);
+      margin: clamp(24px, 5vw, 62px) auto;
     }
 
     header {
@@ -51,11 +53,11 @@
 
     .primary {
       background: var(--accent);
-      color: white;
+      color: #150e26;
       font-weight: 600;
     }
 
-    .primary:hover { background: #193e2f; }
+    .primary:hover { background: #9776f0; }
 
     #status {
       margin: 0;
@@ -91,10 +93,10 @@
       display: grid;
       gap: 18px;
       padding: clamp(16px, 4vw, 28px);
-      background: #fff;
+      background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 14px;
-      box-shadow: 0 2px 6px #24382a08;
+      box-shadow: 0 2px 6px #00000038;
     }
 
     .title-row {
@@ -130,7 +132,7 @@
       font-size: 1.16rem;
       font-weight: 650;
       line-height: 1.4;
-      color: #202b25;
+      color: #ececee;
       overflow-wrap: anywhere;
     }
     .paper-summary-meta {
@@ -162,8 +164,90 @@
       font-size: .82rem;
     }
 
-    .overview-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .overview-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
     .overview-controls[hidden] { display: none; }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .chart-card {
+      min-width: 0;
+      padding: clamp(12px, 3vw, 20px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .chart-card h2 { margin: 0 0 5px; font-size: 1rem; }
+    .chart-description { margin: 0 0 14px; color: var(--muted); font-size: .82rem; }
+    .category-chart {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      align-items: center;
+      gap: 13px;
+    }
+    .pie {
+      width: 132px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--panel-strong);
+    }
+    .pie span {
+      display: grid;
+      place-items: center;
+      width: 70%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--panel);
+      font-size: 1.3rem;
+      font-weight: 650;
+    }
+    .chart-legend { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+    .legend-entry {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 9px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      color: inherit;
+      background: transparent;
+      text-align: left;
+      font-size: .8rem;
+      padding: 3px 2px;
+    }
+    .legend-entry:hover { background: var(--panel-strong); }
+    .legend-name { overflow-wrap: anywhere; }
+    .legend-dot { width: 9px; aspect-ratio: 1; border-radius: 50%; }
+    .weekly-chart {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: clamp(3px, 1vw, 10px);
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .day-bar { min-width: 0; display: grid; grid-template-rows: 108px auto; gap: 7px; text-align: center; }
+    .bar-track {
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      align-items: center;
+      min-width: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .bar-fill { width: 58%; border-radius: 5px 5px 0 0; background: linear-gradient(#ad8bff, #6748be); }
+    .bar-count { margin-bottom: 4px; color: var(--accent); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .bar-day { font-size: .74rem; white-space: nowrap; color: var(--muted); }
+    @media (max-width: 740px) { .dashboard { grid-template-columns: 1fr; } }
+    @media (max-width: 420px) {
+      .overview-controls { justify-content: flex-start; margin-left: 0; }
+      .category-chart { grid-template-columns: 92px minmax(0, 1fr); }
+      .pie { width: 92px; }
+    }
 
     .filters {
       display: grid;
@@ -178,35 +262,41 @@
       border: 1px solid var(--line);
       border-radius: 8px;
       color: inherit;
-      background: #fff;
+      background: var(--panel);
     }
     .catalog {
       padding: 12px 15px;
       margin-bottom: 18px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: #fff;
+      background: var(--panel);
     }
     .catalog h2 { margin: 0; font-size: 1.05rem; }
     .catalog h3 { margin: 16px 0 6px; font-size: .95rem; }
     .catalog-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      gap: 3px 14px;
+      padding: 10px clamp(0px, 3vw, 22px) 16px;
     }
     .benchmark-name {
-      background: #eef3ea;
+      max-width: 100%;
+      background: transparent;
       color: var(--accent);
+      font-weight: 650;
+      line-height: 1.2;
       text-align: left;
       overflow-wrap: anywhere;
       padding: 6px 10px;
     }
-    .benchmark-name:hover { background: #e0eadf; }
+    .benchmark-name:hover { background: #392b50; color: #ececee !important; }
     .publication { margin: 2px 0 5px; font-size: .88rem; }
     .paper-collections { color: var(--muted); margin: 4px 0; font-size: .85rem; }
 
     .zotero-link { color: var(--accent); font-size: .85rem; }
-    #form-status { margin: 0; color: #8b312a; }
+    #form-status { margin: 0; color: #ffaaa9; }
     #form-status:empty { display: none; }
 
     .paper-details {
@@ -245,10 +335,10 @@
       color: inherit;
       border: 1px solid var(--line);
       border-radius: 16px;
-      box-shadow: 0 16px 56px #192c2540;
+      box-shadow: 0 16px 56px #00000080;
     }
 
-    dialog::backdrop { background: #14241d75; }
+    dialog::backdrop { background: #060509b8; }
     dialog h2 { margin: 0 0 20px; }
     form { display: grid; gap: 16px; }
 
@@ -276,7 +366,7 @@
       max-width: 100%;
       padding: 4px 9px;
       border-radius: 6px;
-      background: #eef3ea;
+      background: #282036;
       color: var(--accent);
       font-size: .88rem;
     }
@@ -294,11 +384,11 @@
 
     .secondary {
       border-color: var(--line);
-      background: #fff;
+      background: var(--panel);
       color: var(--accent);
     }
 
-    .secondary:hover { background: #f0f4ed; }
+    .secondary:hover { background: #282036; }
 
     label {
       display: grid;
@@ -311,7 +401,7 @@
     input, textarea {
       width: 100%;
       padding: 10px 12px;
-      background: #fafbf8;
+      background: #111114;
       border: 1px solid var(--line);
       border-radius: 8px;
       color: inherit;
@@ -330,7 +420,7 @@
       font-size: .88rem;
     }
 
-    .remove:hover { color: #8b312a; background: #fbefed; }
+    .remove:hover { color: #ffaaa9; background: #392324; }
 
     :focus-visible {
       outline: 2px solid var(--accent);
@@ -342,22 +432,37 @@
   <main>
     <header>
       <h1>论文阅读记录</h1>
-      <button class="primary" id="add-paper" type="button">＋ 添加论文</button>
+      <div class="overview-controls" id="overview-controls">
+        <button class="secondary" id="import-local" type="button">导入旧记录</button>
+        <button class="secondary" id="export-local" type="button">导出当前记录</button>
+        <button class="primary" id="add-paper" type="button">＋ 添加论文</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
     </header>
     <div class="overview">
       <p id="counts" aria-live="polite"></p>
       <p id="status" role="status">记录保存在此浏览器</p>
-    </div>
-    <div class="overview-controls" id="overview-controls" hidden>
-      <button class="secondary" id="export-local" type="button" hidden>导出浏览器记录</button>
-      <button class="secondary" id="import-local" type="button" hidden>导入旧记录</button>
-      <input id="import-file" type="file" accept=".json,application/json" hidden>
     </div>
     <nav class="view-switch" aria-label="总览视图">
       <button type="button" id="show-papers" aria-pressed="true" aria-controls="papers-view">论文</button>
       <button type="button" id="show-benchmarks" aria-pressed="false" aria-controls="benchmark-view">Benchmark</button>
     </nav>
     <section id="papers-view" aria-label="论文">
+      <div class="dashboard" aria-label="论文统计">
+        <section class="chart-card" aria-labelledby="category-heading">
+          <h2 id="category-heading">论文分类分布</h2>
+          <p class="chart-description" id="category-description"></p>
+          <div class="category-chart">
+            <div class="pie" id="category-pie" aria-hidden="true"><span id="category-total"></span></div>
+            <ul class="chart-legend" id="category-legend" aria-label="各分类论文数量"></ul>
+          </div>
+        </section>
+        <section class="chart-card" aria-labelledby="week-heading">
+          <h2 id="week-heading">近 7 天新增笔记</h2>
+          <p class="chart-description" id="week-description"></p>
+          <ol class="weekly-chart" id="weekly-chart" aria-label="每日新增笔记数量"></ol>
+        </section>
+      </div>
       <div class="filters" aria-label="筛选论文">
         <label>Zotero 分类<select id="collection-filter"></select></label>
         <label>排序<select id="paper-sort">
@@ -376,7 +481,7 @@
       <ul id="papers" role="list" aria-label="论文列表"></ul>
     </section>
     <section class="catalog" id="benchmark-view" aria-labelledby="catalog-summary" hidden>
-      <h2 id="catalog-summary">Benchmark 目录</h2>
+      <h2 id="catalog-summary">Benchmark 词云</h2>
       <div id="catalog-groups"></div>
     </section>
   </main>
@@ -500,7 +605,7 @@
     }
 
     function addUniqueName(names, name) {
-      const trimmed = name.trim();
+      const trimmed = typeof name === "string" ? name.trim() : "";
       if (trimmed && !names.some(existing => existing.toLowerCase() === trimmed.toLowerCase())) {
         names.push(trimmed);
       }
@@ -517,14 +622,20 @@
       const benchmarks = [];
       const names = Array.isArray(paper.benchmarks)
         ? paper.benchmarks
-        : (paper.benchmark ?? "").split(/\r?\n/);
+        : (typeof paper.benchmark === "string" ? paper.benchmark.split(/\r?\n/) : []);
       names.forEach(name => addUniqueName(benchmarks, name));
       return {
-        title: paper.title ?? "",
-        question: paper.question ?? "",
-        method: paper.method ?? "",
-        critique: paper.critique ?? "",
+        title: typeof paper.title === "string" ? paper.title : "",
+        question: typeof paper.question === "string" ? paper.question : "",
+        method: typeof paper.method === "string" ? paper.method : "",
+        critique: typeof paper.critique === "string" ? paper.critique : "",
         benchmarks,
+        authors: typeof paper.authors === "string" ? paper.authors : "",
+        doi: typeof paper.doi === "string" ? paper.doi : "",
+        publicationDate: typeof paper.publicationDate === "string" ? paper.publicationDate : "",
+        year: typeof paper.year === "string" ? paper.year : "",
+        collections: Array.isArray(paper.collections)
+          ? paper.collections.filter(path => Array.isArray(path) && path.length && path.every(name => typeof name === "string")) : [],
         ...(paper.read === true ? { read: true } : {}),
         createdAt: paper.createdAt ?? null,
         updatedAt: paper.updatedAt ?? null,
@@ -558,13 +669,12 @@
       }
       token = sessionStorage.getItem(storageKey + "-token") ?? "";
       status.textContent = "正在连接 Zotero…";
-      importButton.hidden = false;
+      importButton.disabled = true;
+      exportButton.disabled = true;
       addButton.disabled = true;
     } else {
       status.textContent = "浏览器本地记录 · 同步版请从 Zotero 打开";
-      exportButton.hidden = false;
     }
-    document.querySelector("#overview-controls").hidden = false;
 
     async function sharedRequest(payload) {
       if (!token) throw new Error("请从 Zotero 点击「打开总览」。");
@@ -591,6 +701,8 @@
       ({ papers, catalog } = data);
       status.textContent = "与 Zotero 共用本机记录";
       addButton.disabled = false;
+      importButton.disabled = false;
+      exportButton.disabled = false;
       renderPapers();
     }
 
@@ -607,14 +719,25 @@
       }
     }
 
-    exportButton.addEventListener("click", () => {
-      const file = new Blob([JSON.stringify({ papers, catalog }, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "论文阅读记录-浏览器备份.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportButton.addEventListener("click", async () => {
+      if (writePending) return;
+      writePending = true;
+      exportButton.disabled = true;
+      try {
+        const records = shared ? await sharedRequest() : { papers, catalog };
+        const file = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Notero-论文阅读记录.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (error) {
+        status.textContent = "导出失败：" + error.message;
+      } finally {
+        writePending = false;
+        exportButton.disabled = false;
+      }
     });
 
     importButton.addEventListener("click", () => importFile.click());
@@ -626,7 +749,29 @@
       importButton.disabled = true;
       try {
         const records = JSON.parse(await file.text());
-        useSharedState(await sharedRequest({ action: "import", records }));
+        if (shared) {
+          useSharedState(await sharedRequest({ action: "import", records }));
+        } else {
+          const incoming = Array.isArray(records) ? records : records?.papers;
+          if (!Array.isArray(incoming)) throw new Error("请选择 Notero 导出的 JSON 文件。");
+          const signature = paper => JSON.stringify([paper.title, paper.question, paper.method, paper.critique, paper.benchmarks]);
+          const seen = new Set(papers.map(signature));
+          for (const record of incoming.filter(record => record && typeof record === "object")) {
+            const paper = normalizePaper(record);
+            const key = signature(paper);
+            if (!hasContent(paper) || seen.has(key)) continue;
+            seen.add(key);
+            papers.push(paper);
+            for (const name of paper.benchmarks) addUniqueName(catalog, name);
+          }
+          if (Array.isArray(records?.catalog)) {
+            for (const name of records.catalog) {
+              if (typeof name === "string") addUniqueName(catalog, name);
+            }
+          }
+          savePapers();
+          renderPapers();
+        }
         status.textContent = "已导入旧记录";
       } catch (error) {
         status.textContent = "导入失败：" + error.message;
@@ -806,7 +951,7 @@
 
     function renderCatalog() {
       const { groups, names } = benchmarkGroups();
-      catalogSummary.textContent = `Benchmark 目录（${catalog.length}）`;
+      catalogSummary.textContent = `Benchmark 词云（${catalog.length}）`;
       catalogGroups.replaceChildren();
       if (!catalog.length) catalogGroups.textContent = "还没有收录 Benchmark。";
       const categories = [...groups.keys()].filter(key => key && key !== "!unfiled")
@@ -822,7 +967,12 @@
           const filter = document.createElement("button");
           filter.type = "button";
           filter.className = "benchmark-name";
-          filter.textContent = `${names.get(key) ?? key}（${count} 篇）`;
+          const name = names.get(key) ?? key;
+          filter.textContent = name;
+          filter.title = `${name}（${count} 篇）`;
+          filter.setAttribute("aria-label", filter.title);
+          filter.style.fontSize = `${1 + Math.min(1.4, Math.log2(Math.max(1, count)) * .33)}rem`;
+          filter.style.color = chartColors[(group.children.length + categories.indexOf(category) + 1) % chartColors.length];
           filter.addEventListener("click", () => {
             collectionFilter.value = category;
             benchmarkFilter.value = key;
@@ -836,10 +986,108 @@
       }
     }
 
+    const chartColors = ["#a78bfa", "#c079eb", "#829dff", "#e9a6db", "#72c8dd", "#c5aafc", "#f6b995", "#7f8edf"];
+
+    function distribution(records) {
+      const counts = new Map();
+      for (const paper of records) {
+        const paths = (paper.collections ?? []).map(path => path.join(" / "));
+        for (const category of new Set(paths.length ? paths : ["!unfiled"])) {
+          counts.set(category, (counts.get(category) ?? 0) + 1);
+        }
+      }
+      return [...counts].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b));
+    }
+
+    function dailyAdditions(records, now = new Date()) {
+      const dayKey = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+      const days = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(now);
+        date.setHours(12, 0, 0, 0);
+        date.setDate(now.getDate() - 6 + index);
+        return { date, count: 0 };
+      });
+      const lookup = new Map(days.map(day => [dayKey(day.date), day]));
+      for (const { createdAt } of records) {
+        if (typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) continue;
+        const day = lookup.get(dayKey(new Date(createdAt)));
+        if (day) day.count += 1;
+      }
+      return days;
+    }
+
+    function renderDashboard() {
+      const pie = document.querySelector("#category-pie");
+      const legend = document.querySelector("#category-legend");
+      const slices = distribution(papers);
+      const assignments = slices.reduce((total, [, count]) => total + count, 0);
+      const categoryCount = slices.filter(([category]) => category !== "!unfiled").length;
+      document.querySelector("#category-total").textContent = papers.length;
+      document.querySelector("#category-description").textContent =
+        `${papers.length} 篇论文 · ${categoryCount} 个分类` + (assignments > papers.length ? " · 多分类分别计入" : "");
+      legend.replaceChildren();
+      pie.style.backgroundImage = "";
+      let start = 0;
+      const stops = slices.map(([category, count], index) => {
+        const color = chartColors[index % chartColors.length];
+        const end = start + 100 * count / assignments;
+        const stop = `${color} ${start}% ${end}%`;
+        start = end;
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "legend-entry";
+        const dot = document.createElement("span");
+        dot.className = "legend-dot";
+        dot.style.background = color;
+        const name = document.createElement("span");
+        name.className = "legend-name";
+        name.textContent = category === "!unfiled" ? "未加入分类" : category;
+        const number = document.createElement("span");
+        number.textContent = count + " 篇";
+        button.append(dot, name, number);
+        button.addEventListener("click", () => {
+          collectionFilter.value = category;
+          benchmarkFilter.value = "";
+          renderList();
+        });
+        row.append(button);
+        legend.append(row);
+        return stop;
+      });
+      if (stops.length) pie.style.backgroundImage = `conic-gradient(${stops.join(", ")})`;
+
+      const days = dailyAdditions(papers);
+      const max = Math.max(1, ...days.map(day => day.count));
+      const total = days.reduce((sum, day) => sum + day.count, 0);
+      const displayDate = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
+      const label = date => displayDate.format(date);
+      document.querySelector("#week-description").textContent = `${label(days[0].date)} – ${label(days.at(-1).date)} · 共 ${total} 篇`;
+      document.querySelector("#weekly-chart").replaceChildren(...days.map(({ date, count }) => {
+        const row = document.createElement("li");
+        row.className = "day-bar";
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const value = document.createElement("span");
+        value.className = "bar-count";
+        value.textContent = count;
+        const bar = document.createElement("span");
+        bar.className = "bar-fill";
+        bar.style.height = `${82 * count / max}px`;
+        const day = document.createElement("span");
+        day.className = "bar-day";
+        day.textContent = label(date);
+        track.append(value, bar);
+        row.append(track, day);
+        return row;
+      }));
+    }
+
     function renderPapers() {
       const collections = [...new Set(papers.flatMap(pathsFor))].sort((a, b) => a.localeCompare(b));
       setOptions(collectionFilter, "全部分类", [...collections.map(path => [path, path]), ["未加入分类", "!unfiled"]]);
       setOptions(benchmarkFilter, "全部 Benchmark", [...catalog].sort((a, b) => a.localeCompare(b)).map(name => [name, name.toLowerCase()]));
+      renderDashboard();
       renderCatalog();
       renderList();
     }
@@ -887,6 +1135,7 @@
       addPendingBenchmark();
       const fields = new FormData(form);
       const paper = normalizePaper({
+        ...editingPaper,
         title: fields.get("title"),
         question: fields.get("question"),
         method: fields.get("method"),
